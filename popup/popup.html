@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Scraper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <div class="app-header">
+      <svg class="app-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#2ec4ac;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#0e9f8a;stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <rect x="20" y="18" width="88" height="72" fill="none" stroke="url(#grad1)" stroke-width="2.5" rx="4"/>
+        <line x1="20" y1="34" x2="108" y2="34" stroke="url(#grad1)" stroke-width="2"/>
+        <line x1="49.33" y1="18" x2="49.33" y2="90" stroke="url(#grad1)" stroke-width="1.5" opacity="0.5"/>
+        <line x1="78.67" y1="18" x2="78.67" y2="90" stroke="url(#grad1)" stroke-width="1.5" opacity="0.5"/>
+        <rect x="25" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.8"/>
+        <rect x="54" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.8"/>
+        <rect x="83" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.6"/>
+      </svg>
+      <h1>Data Scraper</h1>
+    </div>
+    <p class="hint">Select a table or div-style table from the current page.</p>
+
+    <div class="actions">
+      <button id="scanBtn" class="primary">Scan Page</button>
+      <button id="pickBtn">Pick On Page</button>
+    </div>
+
+    <label class="check-row">
+      <input id="autoRefreshToggle" type="checkbox" checked>
+      Auto refresh detected blocks on dynamic pages
+    </label>
+
+    <label for="candidateSelect" class="label">Detected Data Blocks</label>
+    <select id="candidateSelect" size="6"></select>
+
+    <div class="actions">
+      <button id="previewBtn">Preview</button>
+      <button id="exportBtn" class="primary">Export CSV</button>
+    </div>
+
+    <section id="previewWrap" class="preview-wrap" hidden>
+      <div class="preview-head">
+        <h2>Preview</h2>
+        <span id="strategyBadge" class="strategy-badge"></span>
+      </div>
+      <p id="previewMeta" class="meta"></p>
+      <p id="previewColumns" class="columns-list"></p>
+      <div id="columnSelectWrap" class="column-select-wrap" hidden>
+        <p class="label">Export columns</p>
+        <div id="columnCheckboxes" class="column-checkboxes"></div>
+      </div>
+      <div id="previewTableWrap" class="table-wrap"></div>
+    </section>
+
+    <details class="paging-details">
+      <summary class="paging-summary">Paging Export</summary>
+      <section class="paging-wrap">
+        <p class="hint compact">Use this when data is split across page numbers or next/prev controls.</p>
+        <label for="pageModeSelect" class="label">Paging mode</label>
+        <select id="pageModeSelect" class="text-input">
+          <option value="next">Next button mode</option>
+          <option value="page-number">Page number mode</option>
+        </select>
+        <label for="nextSelectorInput" class="label">Next button selector (optional)</label>
+        <input id="nextSelectorInput" class="text-input" placeholder=".pagination .next:not(.disabled)">
+        <button id="pickNextBtn">Pick Next Button On Page</button>
+        <label for="pageSelectorInput" class="label">Page item selector (optional)</label>
+        <input id="pageSelectorInput" class="text-input" placeholder="li.pagination-item, .pagination-item">
+        <button id="pickPageBtn">Pick Page Number On Page</button>
+        <div class="paging-grid">
+          <label for="startPageInput" class="label compact">Start page</label>
+          <input id="startPageInput" class="text-input" type="number" min="1" max="999" value="1">
+        </div>
+        <div class="paging-grid">
+          <label for="maxPagesInput" class="label compact">Max pages</label>
+          <input id="maxPagesInput" class="text-input" type="number" min="1" max="50" value="5">
+        </div>
+        <div class="paging-grid">
+          <label for="waitMsInput" class="label compact">Wait per page (ms)</label>
+          <input id="waitMsInput" class="text-input" type="number" min="200" max="10000" step="100" value="1200">
+        </div>
+        <label class="check-row">
+          <input id="dedupeToggle" type="checkbox">
+          Remove duplicate rows
+        </label>
+        <label class="check-row">
+          <input id="autoStopToggle" type="checkbox" checked>
+          Stop when pagination ends
+        </label>
+        <button id="exportPagedBtn">Export CSV Across Pages</button>
+      </section>
+    </details>
+
+    <p id="status" class="status" aria-live="polite"></p>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
