@@ -7,100 +7,197 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <main class="app">
-    <div class="app-header">
-      <svg class="app-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" style="stop-color:#2ec4ac;stop-opacity:1" />
-            <stop offset="100%" style="stop-color:#0e9f8a;stop-opacity:1" />
-          </linearGradient>
-        </defs>
-        <rect x="20" y="18" width="88" height="72" fill="none" stroke="url(#grad1)" stroke-width="2.5" rx="4"/>
-        <line x1="20" y1="34" x2="108" y2="34" stroke="url(#grad1)" stroke-width="2"/>
-        <line x1="49.33" y1="18" x2="49.33" y2="90" stroke="url(#grad1)" stroke-width="1.5" opacity="0.5"/>
-        <line x1="78.67" y1="18" x2="78.67" y2="90" stroke="url(#grad1)" stroke-width="1.5" opacity="0.5"/>
-        <rect x="25" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.8"/>
-        <rect x="54" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.8"/>
-        <rect x="83" y="40" width="18" height="6" fill="url(#grad1)" rx="1" opacity="0.6"/>
-      </svg>
-      <h1>Data Scraper</h1>
-    </div>
-    <p class="hint">Select a table or div-style table from the current page.</p>
+  <!-- Reusable icons -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M9.5 10v10"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></symbol>
+  </svg>
 
-    <div class="actions">
-      <button id="scanBtn" class="primary">Scan Page</button>
-      <button id="pickBtn">Pick On Page</button>
-    </div>
+  <main class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="../icons/icon48.png" alt="">
+        <div>
+          <h1>Data Scraper</h1>
+          <p class="subtitle">Export tables from this page to CSV</p>
+        </div>
+      </div>
+      <button id="scanBtn" class="icon-btn" type="button" title="Scan the page again" aria-label="Scan the page again">
+        <svg class="icon"><use href="#i-refresh"/></svg>
+      </button>
+    </header>
 
-    <label class="check-row">
-      <input id="autoRefreshToggle" type="checkbox" checked>
-      Auto refresh detected blocks on dynamic pages
-    </label>
+    <!-- Step 1: choose data -->
+    <section class="card" aria-labelledby="step1Title">
+      <div class="card-head">
+        <span class="step">1</span>
+        <h2 id="step1Title">Choose the data</h2>
+        <span id="candidateCount" class="count"></span>
+      </div>
 
-    <label for="candidateSelect" class="label">Detected Data Blocks</label>
-    <select id="candidateSelect" size="6"></select>
+      <div id="candidateList" class="candidate-list" role="listbox" aria-labelledby="step1Title"></div>
 
-    <div class="actions">
-      <button id="previewBtn">Preview</button>
-      <button id="exportBtn" class="primary">Export CSV</button>
-    </div>
+      <div id="loadingState" class="state">
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Looking for tables…</p>
+      </div>
 
-    <section id="previewWrap" class="preview-wrap" hidden>
-      <div class="preview-head">
-        <h2>Preview</h2>
-        <span id="strategyBadge" class="strategy-badge"></span>
+      <div id="emptyState" class="state" hidden>
+        <svg class="state-icon"><use href="#i-search"/></svg>
+        <p class="state-title">No tables found yet</p>
+        <p>Scroll to load the data, then scan again, or point at the table yourself.</p>
+      </div>
+
+      <button id="pickBtn" class="btn btn-ghost btn-block" type="button">
+        <svg class="icon"><use href="#i-target"/></svg>
+        Point at a table on the page
+      </button>
+
+      <label class="switch-row">
+        <span>
+          Keep list up to date
+          <small>Re-detects tables when the page changes</small>
+        </span>
+        <input id="autoRefreshToggle" class="switch" type="checkbox" checked>
+      </label>
+    </section>
+
+    <!-- Step 2: preview -->
+    <section id="previewWrap" class="card" aria-labelledby="step2Title" hidden>
+      <div class="card-head">
+        <span class="step">2</span>
+        <h2 id="step2Title">Check the preview</h2>
+        <span id="strategyBadge" class="badge"></span>
       </div>
       <p id="previewMeta" class="meta"></p>
-      <p id="previewColumns" class="columns-list"></p>
-      <div id="columnSelectWrap" class="column-select-wrap" hidden>
-        <p class="label">Export columns</p>
-        <div id="columnCheckboxes" class="column-checkboxes"></div>
+
+      <div id="columnSelectWrap" class="columns" hidden>
+        <div class="subhead">
+          <span>Columns to export <span id="columnCount" class="muted"></span></span>
+          <button id="toggleAllColsBtn" class="link-btn" type="button">Deselect all</button>
+        </div>
+        <div id="columnCheckboxes" class="chips"></div>
       </div>
+
       <div id="previewTableWrap" class="table-wrap"></div>
     </section>
 
-    <details class="paging-details">
-      <summary class="paging-summary">Paging Export</summary>
-      <section class="paging-wrap">
-        <p class="hint compact">Use this when data is split across page numbers or next/prev controls.</p>
-        <label for="pageModeSelect" class="label">Paging mode</label>
-        <select id="pageModeSelect" class="text-input">
-          <option value="next">Next button mode</option>
-          <option value="page-number">Page number mode</option>
-        </select>
-        <label for="nextSelectorInput" class="label">Next button selector (optional)</label>
-        <input id="nextSelectorInput" class="text-input" placeholder=".pagination .next:not(.disabled)">
-        <button id="pickNextBtn">Pick Next Button On Page</button>
-        <label for="pageSelectorInput" class="label">Page item selector (optional)</label>
-        <input id="pageSelectorInput" class="text-input" placeholder="li.pagination-item, .pagination-item">
-        <button id="pickPageBtn">Pick Page Number On Page</button>
-        <div class="paging-grid">
-          <label for="startPageInput" class="label compact">Start page</label>
-          <input id="startPageInput" class="text-input" type="number" min="1" max="999" value="1">
-        </div>
-        <div class="paging-grid">
-          <label for="maxPagesInput" class="label compact">Max pages</label>
-          <input id="maxPagesInput" class="text-input" type="number" min="1" max="50" value="5">
-        </div>
-        <div class="paging-grid">
-          <label for="waitMsInput" class="label compact">Wait per page (ms)</label>
-          <input id="waitMsInput" class="text-input" type="number" min="200" max="10000" step="100" value="1200">
-        </div>
-        <label class="check-row">
-          <input id="dedupeToggle" type="checkbox">
-          Remove duplicate rows
-        </label>
-        <label class="check-row">
-          <input id="autoStopToggle" type="checkbox" checked>
-          Stop when pagination ends
-        </label>
-        <button id="exportPagedBtn">Export CSV Across Pages</button>
-      </section>
-    </details>
+    <!-- Optional: multiple pages -->
+    <details id="pagingDetails" class="card collapsible">
+      <summary>
+        <svg class="icon summary-icon"><use href="#i-layers"/></svg>
+        <span class="summary-text">
+          <span class="summary-title">Data spread over multiple pages?</span>
+          <span class="subtitle">Click through the pages and combine them</span>
+        </span>
+        <svg class="icon chevron"><use href="#i-chevron"/></svg>
+      </summary>
 
-    <p id="status" class="status" aria-live="polite"></p>
+      <div class="collapsible-body">
+        <div class="field">
+          <span class="field-label">How does the site switch pages?</span>
+          <div class="segmented" role="radiogroup" aria-label="Paging mode">
+            <label><input type="radio" name="pageMode" value="next" checked><span>“Next” button</span></label>
+            <label><input type="radio" name="pageMode" value="page-number"><span>Page numbers</span></label>
+          </div>
+        </div>
+
+        <div class="field" data-mode="next">
+          <label for="nextSelectorInput" class="field-label">Next button <span class="muted">— optional, found automatically</span></label>
+          <div class="input-group">
+            <input id="nextSelectorInput" class="input" placeholder="Auto-detect" spellcheck="false">
+            <button id="pickNextBtn" class="btn btn-ghost" type="button" title="Click the next button on the page">
+              <svg class="icon"><use href="#i-target"/></svg>Pick
+            </button>
+          </div>
+        </div>
+
+        <div class="field" data-mode="page-number" hidden>
+          <label for="pageSelectorInput" class="field-label">Page number buttons <span class="muted">— optional</span></label>
+          <div class="input-group">
+            <input id="pageSelectorInput" class="input" placeholder="Auto-detect" spellcheck="false">
+            <button id="pickPageBtn" class="btn btn-ghost" type="button" title="Click a page number on the page">
+              <svg class="icon"><use href="#i-target"/></svg>Pick
+            </button>
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="field" data-mode="page-number" hidden>
+            <label for="startPageInput" class="field-label">Start at page</label>
+            <input id="startPageInput" class="input" type="number" min="1" max="999" value="1">
+          </div>
+          <div class="field">
+            <label for="maxPagesInput" class="field-label">Max pages</label>
+            <input id="maxPagesInput" class="input" type="number" min="1" max="50" value="5">
+          </div>
+          <div class="field">
+            <label for="waitMsInput" class="field-label" title="Waits until the table changes, up to this long">Max wait per page</label>
+            <div class="input-suffix">
+              <input id="waitMsInput" class="input" type="number" min="3000" max="60000" step="1000" value="8000">
+              <span>ms</span>
+            </div>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <span>Remove duplicate rows</span>
+          <input id="dedupeToggle" class="switch" type="checkbox">
+        </label>
+        <label class="switch-row">
+          <span>Stop at the last page</span>
+          <input id="autoStopToggle" class="switch" type="checkbox" checked>
+        </label>
+
+        <button id="exportPagedBtn" class="btn btn-secondary btn-block" type="button">
+          <svg class="icon"><use href="#i-layers"/></svg>
+          Export all pages
+        </button>
+      </div>
+    </details>
   </main>
+
+  <footer class="footer">
+    <div id="status" class="status" role="status" aria-live="polite" hidden>
+      <span class="status-icon" aria-hidden="true">
+        <span class="spinner"></span>
+        <svg class="icon i-ok"><use href="#i-check"/></svg>
+        <svg class="icon i-error"><use href="#i-alert"/></svg>
+        <svg class="icon i-info"><use href="#i-info"/></svg>
+      </span>
+      <span id="statusText" class="status-text"></span>
+    </div>
+
+    <button id="grantBtn" class="btn btn-ghost btn-block" type="button" hidden>
+      <svg class="icon"><use href="#i-key"/></svg>
+      Allow access on all sites
+    </button>
+
+    <div class="export-row">
+      <div class="separator-field">
+        <span class="field-label" id="separatorLabel">Separator</span>
+        <div class="segmented compact" role="radiogroup" aria-labelledby="separatorLabel">
+          <label title="Comma — works in most tools"><input type="radio" name="delimiter" value=","><span>,</span></label>
+          <label title="Semicolon — for Excel with Dutch/European regional settings"><input type="radio" name="delimiter" value=";"><span>;</span></label>
+          <label title="Tab — saves a .tsv file"><input type="radio" name="delimiter" value="tab"><span>Tab</span></label>
+        </div>
+      </div>
+      <button id="exportBtn" class="btn btn-primary" type="button" disabled>
+        <svg class="icon"><use href="#i-download"/></svg>
+        Export CSV
+      </button>
+    </div>
+  </footer>
 
   <script src="popup.js"></script>
 </body>
